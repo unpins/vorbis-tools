@@ -25,9 +25,10 @@
   #             compiled-in static_drivers[] is all there is — WMM rides for free)
   #
   # Messages are translated on Linux, from the system's
-  # /usr/share/locale/<lang>/LC_MESSAGES/vorbis-tools.mo. Not on macOS (needs
-  # gettext's libintl, not yet tried on a Mac) nor on Windows, which has no
-  # system place for them.
+  # /usr/share/locale/<lang>/LC_MESSAGES/vorbis-tools.mo. Not on macOS, where
+  # SIP keeps /usr/share/locale read-only so no package can install them
+  # there (nixpkgs translates by shipping the .mo in its own prefix), nor on
+  # Windows, which has no system place for them.
   outputs = { self, unpins-lib }:
     let
       ulib = unpins-lib.lib;

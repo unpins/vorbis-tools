@@ -78,8 +78,9 @@ The [Releases](https://github.com/unpins/vorbis-tools/releases) page has standal
   HTTPS goes through Windows' own TLS and certificate store (Schannel).
 - **Messages are translated on Linux** when the system has vorbis-tools'
   translations installed (`/usr/share/locale`). On macOS and Windows they are
-  in English only: the macOS build has not been tried with translations yet,
-  and Windows has no system place for them.
+  in English only: macOS keeps `/usr/share/locale` read-only (System
+  Integrity Protection), so no package can install them there, and Windows
+  has no system place for them.
 - **`oggenc --lyrics` is not available:** it needs libkate, which nixpkgs'
   vorbis-tools does not include either.
 - **Numbers in options always use a dot** (`oggenc -q 4.5`, `vcut in.ogg a.ogg b.ogg +2.5`),
