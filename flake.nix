@@ -40,21 +40,6 @@
         # (via libsndfile): nix-lib's fixes, the same ffmpeg and sox use.
         fftwFloat = ulib.nativeFixes.fftw (prev // { fftw = prev.fftwFloat; });
         libmpg123 = ulib.nativeFixes.mpg123 prev;
-        # lame's `#ifdef HAVE_XMMINTRIN_H` SSE paths (libmp3lame/vector/… use
-        # `__m128`) don't compile on the i686 target's -march=i686 baseline (no
-        # SSE). configure defines HAVE_XMMINTRIN_H anyway: its probe compiles
-        # `_mm_sfence()` with clang's *default* i686 flags (SSE2-capable) BEFORE
-        # lame appends -march=i686 to CFLAGS, so it passes where the real compile
-        # fails (gcc doesn't false-positive here). Undefine it post-configure —
-        # every SSE block then takes its scalar fallback (what ARM/PPC already
-        # use; MP3 output unchanged). Gated to i686. Same fix sox uses.
-        lame = if final.stdenv.hostPlatform.isx86_32
-          then prev.lame.overrideAttrs (o: {
-            postConfigure = (o.postConfigure or "") + ''
-              sed -i '/#define HAVE_XMMINTRIN_H 1/d' config.h
-            '';
-          })
-          else prev.lame;
         # libvorbis' 32-bit-x86 CFLAGS case hardcodes `-mno-ieee-fp`, a GCC-only
         # flag the engine clang rejects as a fatal unknown argument (x86_64 takes
         # a different case). It only relaxes IEEE FP strictness for -ffast-math
