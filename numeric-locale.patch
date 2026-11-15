@@ -1,0 +1,81 @@
+The tools parse numbers with the user's locale, so where the decimal
+separator is a comma `oggenc -q 4.5` encoded at quality 4 and
+`vcut in.ogg a.ogg b.ogg +0.5` cut at 0, silently. Keep LC_NUMERIC at
+"C"; the locale still selects the character set, which is what the
+tools need it for. All targets.
+
+--- a/ogg123/ogg123.c
++++ b/ogg123/ogg123.c
+@@ -396,7 +396,7 @@
+   struct stat stat_buf;
+   int i;
+ 
+-  setlocale(LC_ALL, "");
++  setlocale(LC_ALL, ""); setlocale(LC_NUMERIC, "C");
+   bindtextdomain(PACKAGE, LOCALEDIR);
+   textdomain(PACKAGE);
+ 
+--- a/oggdec/oggdec.c
++++ b/oggdec/oggdec.c
+@@ -366,7 +366,7 @@
+ {
+     int i;
+ 
+-    setlocale(LC_ALL, "");
++    setlocale(LC_ALL, ""); setlocale(LC_NUMERIC, "C");
+     bindtextdomain(PACKAGE, LOCALEDIR);
+     textdomain(PACKAGE);
+ 
+--- a/oggenc/oggenc.c
++++ b/oggenc/oggenc.c
+@@ -120,7 +120,7 @@
+ 
+     get_args_from_ucs16(&argc, &argv);
+ 
+-    setlocale(LC_ALL, "");
++    setlocale(LC_ALL, ""); setlocale(LC_NUMERIC, "C");
+     bindtextdomain(PACKAGE, LOCALEDIR);
+     textdomain(PACKAGE);
+ 
+--- a/ogginfo/ogginfo2.c
++++ b/ogginfo/ogginfo2.c
+@@ -413,7 +413,7 @@
+ int main(int argc, char **argv) {
+     int f, ret;
+ 
+-    setlocale(LC_ALL, "");
++    setlocale(LC_ALL, ""); setlocale(LC_NUMERIC, "C");
+     bindtextdomain(PACKAGE, LOCALEDIR);
+     textdomain(PACKAGE);
+ 
+--- a/vcut/vcut.c
++++ b/vcut/vcut.c
+@@ -241,7 +241,7 @@
+ 	vcut_segment *seg;
+ 	memset(&state, 0, sizeof(state));
+ 
+-	setlocale(LC_ALL, "");
++	setlocale(LC_ALL, ""); setlocale(LC_NUMERIC, "C");
+ 	bindtextdomain(PACKAGE, LOCALEDIR);
+ 	textdomain(PACKAGE);
+ 
+--- a/vorbiscomment/vcomment.c
++++ b/vorbiscomment/vcomment.c
+@@ -236,7 +236,7 @@
+     param_t *param;
+     int i;
+ 
+-    setlocale(LC_ALL, "");
++    setlocale(LC_ALL, ""); setlocale(LC_NUMERIC, "C");
+     bindtextdomain(PACKAGE, LOCALEDIR);
+     textdomain(PACKAGE);
+ 
+@@ -752,7 +752,7 @@
+     int ret;
+     int option_index = 1;
+ 
+-    setlocale(LC_ALL, "");
++    setlocale(LC_ALL, ""); setlocale(LC_NUMERIC, "C");
+ 
+     while ((ret = getopt_long(argc, argv, "alwhqVc:t:d:Re",
+             long_options, &option_index)) != -1) {

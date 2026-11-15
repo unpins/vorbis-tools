@@ -94,14 +94,8 @@
         patches = (o.patches or [ ]) ++ [
           ./oggenc-input-detection.patch
           ./ogg123-speex-stats.patch
+          ./numeric-locale.patch
         ];
-        postPatch = (o.postPatch or "") + ''
-          for f in ogg123/ogg123.c oggdec/oggdec.c oggenc/oggenc.c \
-                   ogginfo/ogginfo2.c vcut/vcut.c vorbiscomment/vcomment.c; do
-            substituteInPlace "$f" --replace-fail \
-              'setlocale(LC_ALL, "");' 'setlocale(LC_ALL, ""); setlocale(LC_NUMERIC, "C");'
-          done
-        '';
       };
 
       # ogg123 plays Ogg Opus when configure finds opusfile, which nixpkgs'
