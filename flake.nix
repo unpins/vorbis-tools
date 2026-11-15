@@ -24,8 +24,10 @@
   #   Windows → libao's already-built-in WMM driver (mingw has no dlopen, so the
   #             compiled-in static_drivers[] is all there is — WMM rides for free)
   #
-  # `--disable-nls` drops the bundled gettext `intl/` subdir, which fails to build
-  # its libintl.a under musl; the CLIs need no translated messages.
+  # Messages are translated on Linux, from the system's
+  # /usr/share/locale/<lang>/LC_MESSAGES/vorbis-tools.mo. Not on macOS (needs
+  # gettext's libintl, not yet tried on a Mac) nor on Windows, which has no
+  # system place for them.
   outputs = { self, unpins-lib }:
     let
       ulib = unpins-lib.lib;
@@ -278,11 +280,18 @@
             speex = ulib.nativeFixes.speex ps;
           }).overrideAttrs sourceFixes).overrideAttrs (o: {
             configureFlags = (o.configureFlags or [ ]) ++ [
-              "--disable-nls"
               # ogg123 reads system-wide settings from $sysconfdir/ogg123rc, which
               # would otherwise be a store path no user machine has.
               "--sysconfdir=/etc"
-            ] ++ pkgs.lib.optional isDarwin "ac_cv_lib_network_socket=no";
+            ] ++ (if isDarwin then [ "--disable-nls" "ac_cv_lib_network_socket=no" ] else [
+              # musl's gettext is in libc, but configure only accepts GNU's
+              # there and otherwise builds the bundled intl/, which fails.
+              "gt_cv_func_gnugettext1_libc=yes"
+              "gt_cv_func_gnugettext2_libc=yes"
+            ]);
+            # Translations are looked up where a distribution installs them;
+            # the build's own prefix exists on no user's machine.
+            buildFlags = (o.buildFlags or [ ]) ++ [ "localedir=/usr/share/locale" ];
             buildInputs = (o.buildInputs or [ ]) ++ [ (opusfileFor ps) ];
             doCheck = pkgs.stdenv.buildPlatform.canExecute pkgs.stdenv.hostPlatform;
           } // roundTripCheck pkgs);
@@ -325,7 +334,7 @@
             libao = winLibao;
             curl = curlSchannel;
           }).overrideAttrs sourceFixes).overrideAttrs (o: {
-            configureFlags = (o.configureFlags or [ ]) ++ [ "--disable-nls" ];
+            configureFlags = (o.configureFlags or [ ]) ++ [ "--disable-nls" ];  # see the top
             meta = (o.meta or { }) // { platforms = pkgs.lib.platforms.all; broken = false; };
             # Upstream never built ogg123 for Windows; each patch says why.
             patches = (o.patches or [ ]) ++ [
