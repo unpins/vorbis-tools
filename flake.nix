@@ -305,31 +305,12 @@
           metaAllow = d: d.overrideAttrs (o: {
             meta = (o.meta or { }) // { platforms = pkgs.lib.platforms.all; broken = false; };
           });
-          # libao's WMM driver needs the Windows audio system libs at consumer
-          # link time: -lwinmm (waveOut*) and -lksuser (the KSDATAFORMAT_SUBTYPE_*
-          # GUIDs ksmedia.h declares extern). libao only records -lwinmm in
-          # WMM_LIBS, so add both to ao.pc's Libs — that is what lets ogg123's own
-          # link (`pkg-config --libs ao`) succeed, which is where the engine
-          # captures its objects. The FINAL fold link does not inherit them: the
-          # capture shim only resolves `-l<name>` that it can find as a
-          # `lib<name>.a` under an explicit `-L` dir, and these are mingw sysroot
-          # import stubs. They come from nix-lib's winExtraLibs force-link, the
-          # same channel BCryptGenRandom and PathRemoveFileSpecA use.
-          #
-          # libao also opens the file devices (`ogg123 -d wav -f out.wav`) with
-          # fopen "w", and writes `-f -` to stdout, both in text mode on Windows:
-          # every 0x0A byte of the audio gained a 0x0D. Open them in binary mode.
+          # The final fold does not inherit ao.pc's -lwinmm -lksuser (the
+          # capture shim only resolves `-l<name>` it finds as a `lib<name>.a`
+          # under an explicit -L, and these are mingw sysroot import stubs);
+          # they come from nix-lib's winExtraLibs force-link instead.
           winLibao = (metaAllow cross.libao).overrideAttrs (o: {
-            postPatch = (o.postPatch or "") + ''
-              substituteInPlace ao.pc.in \
-                --replace-fail "Libs: -L\''${libdir} -lao" "Libs: -L\''${libdir} -lao -lwinmm -lksuser"
-              substituteInPlace src/audio_out.c \
-                --replace-fail '#include <stdlib.h>' '#include <stdlib.h>
-              #include <fcntl.h>
-              #include <io.h>' \
-                --replace-fail 'file = stdout;' '{ _setmode(_fileno(stdout), _O_BINARY); file = stdout; }' \
-                --replace-fail 'file = fopen(filename, "w");' 'file = fopen(filename, "wb");'
-            '';
+            patches = (o.patches or [ ]) ++ [ ./mingw-libao-binary-io.patch ];
           });
           vorbisTools = ((cross.vorbis-tools.override { libao = winLibao; }).overrideAttrs sourceFixes).overrideAttrs (o: {
             # --with-curl=no makes the AM_PATH_CURL fallback skip detection (it

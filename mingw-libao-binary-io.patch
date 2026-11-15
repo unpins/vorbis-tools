@@ -1,0 +1,49 @@
+libao on Windows, two problems for a static consumer:
+
+- Its WMM driver needs -lwinmm (waveOut*) and -lksuser (the
+  KSDATAFORMAT_SUBTYPE_* GUIDs ksmedia.h declares extern), but ao.pc's Libs names
+  neither, so `pkg-config --libs ao` gave ogg123 a link that failed.
+- The file devices (`ogg123 -d wav -f out.wav`) opened their file with
+  fopen "w", and `-f -` wrote to stdout, both in text mode: every 0x0A
+  byte of the audio gained a 0x0D. Open them in binary mode.
+
+--- a/ao.pc.in
++++ b/ao.pc.in
+@@ -10,7 +10,7 @@
+ Version: @VERSION@
+ Requires:
+ Conflicts:
+-Libs: -L${libdir} -lao
++Libs: -L${libdir} -lao -lwinmm -lksuser
+ Libs.private: @LIBS@
+ Cflags: -I${includedir}
+ 
+--- a/src/audio_out.c
++++ b/src/audio_out.c
+@@ -30,6 +30,8 @@
+  ********************************************************************/
+ 
+ #include <stdlib.h>
++#include <fcntl.h>
++#include <io.h>
+ #include <stdio.h>
+ #include <string.h>
+ #include <ctype.h>
+@@ -1345,7 +1347,7 @@
+ 	ao_device *device;
+ 
+ 	if (strcmp("-", filename) == 0)
+-		file = stdout;
++		{ _setmode(_fileno(stdout), _O_BINARY); file = stdout; }
+ 	else {
+ 
+ 		if (!overwrite) {
+@@ -1359,7 +1361,7 @@
+ 		}
+ 
+ 
+-		file = fopen(filename, "w");
++		file = fopen(filename, "wb");
+ 	}
+ 
+ 
