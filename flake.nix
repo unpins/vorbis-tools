@@ -36,18 +36,10 @@
       # the same chain. Only the Linux playback path pulls libpulse, so off
       # Linux this is effectively identity.
       withCodecFixes = ps: ps.extend (final: prev: {
-        # fftw (single, pulled via libpulseaudio's equalizer module) forces
-        # --enable-openmp and links llvmPackages.openmp, but the engine's
-        # self-contained clang has no OpenMP runtime → configure aborts ("don't
-        # know how to enable OpenMP"). The OpenMP variant (libfftw3f_omp) is
-        # unused — pulseaudio links the serial libfftw3f — so drop OpenMP and keep
-        # pthreads threading. Same fix sox uses.
-        fftwFloat = prev.fftwFloat.overrideAttrs (o: {
-          configureFlags = final.lib.filter (f: f != "--enable-openmp")
-            (o.configureFlags or [ ]);
-          buildInputs = final.lib.filter (d: (d.pname or "") != "openmp")
-            (o.buildInputs or [ ]);
-        });
+        # fftw (single, via libpulseaudio's equalizer module) and libmpg123
+        # (via libsndfile): nix-lib's fixes, the same ffmpeg and sox use.
+        fftwFloat = ulib.nativeFixes.fftw (prev // { fftw = prev.fftwFloat; });
+        libmpg123 = ulib.nativeFixes.mpg123 prev;
         # lame's `#ifdef HAVE_XMMINTRIN_H` SSE paths (libmp3lame/vector/… use
         # `__m128`) don't compile on the i686 target's -march=i686 baseline (no
         # SSE). configure defines HAVE_XMMINTRIN_H anyway: its probe compiles
@@ -75,21 +67,6 @@
             '';
           })
           else prev.libvorbis;
-        # libmpg123 (pulled by libsndfile for MP3 decode) builds its mpg123/
-        # out123 CLI programs even under nixpkgs' libOnly (that only drops the
-        # audio backends). Those programs fail the engine's whole-program LTO link
-        # (ld.lld: undefined symbol `fputs`), and we don't ship them — libsndfile
-        # needs only libmpg123.a. Select just that component so the offending link
-        # never happens; the decode library is unchanged.
-        libmpg123 = prev.libmpg123.overrideAttrs (o: {
-          configureFlags = (o.configureFlags or [ ])
-            ++ [ "--disable-components" "--enable-libmpg123" ];
-          # With only the library built there are no man pages, so the recipe's
-          # declared `man` output would be empty and nix errors.
-          postInstall = (o.postInstall or "") + ''
-            mkdir -p "$man"
-          '';
-        });
         # libopus (pulled on every target by opusfile, below) needs the arm64
         # meson-intrinsics fix on native aarch64-darwin. Gated so the other
         # targets keep their hash. Same nativeFixes.libopus sox and opus-tools use.
