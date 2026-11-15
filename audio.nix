@@ -22,8 +22,7 @@ let
   isDarwin = ps.stdenv.hostPlatform.isDarwin or false;
 
   # ---- static libpulse client (Linux) -------------------------------------
-  # Recipe: reference-static-libpulse-client-recipe. daemon/dbus/glib/oss-output
-  # off + shared_library→library so the client libs build as .a under the static
+  # daemon/dbus/glib/oss-output off + shared_library→library so the client libs build as .a under the static
   # crt. Talks the native protocol over the unix socket; no dlopen, no daemon.
   libpulse = ps.libpulseaudio.overrideAttrs (o: {
     meta = (o.meta or { }) // { badPlatforms = [ ]; };
@@ -183,7 +182,7 @@ let
       buildInputs = (o.buildInputs or [ ]) ++ [ libpulse libpulse.dev ];
       # Compile ALSA's configuration tree (alsa.conf, cards/, pcm/, ctl/) into
       # libasound. The default config dir is this derivation's own share/alsa —
-      # a store path no user machine has — so every ALSA open (`rec`, and `play`
+      # a store path no user machine has — so every ALSA open (ogg123
       # whenever libao picks its alsa driver) failed with "Cannot access file
       # …/alsa.conf" and "Unknown PCM default". Pointing it at the distro's
       # /usr/share/alsa would only move the dependency (containers and minimal

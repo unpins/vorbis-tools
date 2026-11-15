@@ -18,8 +18,7 @@
   #
   # The hard part is live audio in a fully-static binary. libao ships its audio
   # backends as dlopen plugins, dead under static musl/mingw — so ./audio.nix
-  # compiles them INTO libao.a as built-in static drivers (recipe:
-  # reference-libao-static-builtin-drivers + reference-static-libpulse-client-recipe):
+  # compiles them INTO libao.a as built-in static drivers:
   #   Linux   → pulse (socket→pipewire/pulse daemon) + alsa + oss
   #   Darwin  → macosx (CoreAudio frameworks)
   #   Windows → libao's already-built-in WMM driver (mingw has no dlopen, so the
@@ -33,8 +32,8 @@
       # Per-dep fixes for the audio closure ogg123 drags in under the engine
       # (libao → libpulse → {fftw, dbus → libX11}; libsndfile → {lame,
       # libmpg123}). Every one of these is the same breakage sox hit migrating
-      # the same chain. Only the Linux playback path pulls libpulse, so off
-      # Linux this is effectively identity.
+      # the same chain. Only the Linux playback path pulls libpulse; off Linux
+      # the one that matters is libopus, on darwin.
       withCodecFixes = ps: ps.extend (final: prev: {
         # fftw (single, via libpulseaudio's equalizer module) and libmpg123
         # (via libsndfile): nix-lib's fixes, the same ffmpeg and sox use.
@@ -253,8 +252,9 @@
       };
 
       # Native (Linux + Darwin). audio.nix returns a libao with the platform's
-      # backends compiled in as built-in static drivers. speex gets the nix-lib
-      # arm64-darwin meson fix (inert no-op elsewhere; same class as libopus).
+      # backends compiled in as built-in static drivers. speex gets nix-lib's
+      # darwin fix (built without FFT, against the fixed speexdsp); elsewhere it
+      # is the plain speex.
       #
       # configure.ac probes for socket() in the legacy Solaris/BeOS link libs:
       #   AC_CHECK_LIB(socket, ...) / AC_CHECK_LIB(network, socket, -lnetwork).
