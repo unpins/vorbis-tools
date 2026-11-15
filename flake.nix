@@ -40,16 +40,10 @@
         # (via libsndfile): nix-lib's fixes, the same ffmpeg and sox use.
         fftwFloat = ulib.nativeFixes.fftw (prev // { fftw = prev.fftwFloat; });
         libmpg123 = ulib.nativeFixes.mpg123 prev;
-        # libvorbis' 32-bit-x86 CFLAGS case hardcodes `-mno-ieee-fp`, a GCC-only
-        # flag the engine clang rejects as a fatal unknown argument (x86_64 takes
-        # a different case). It only relaxes IEEE FP strictness for -ffast-math
-        # (already on); drop it so i686 compiles. Gated so other arches keep their
-        # hash. Same fix sox uses.
+        # libvorbis: see the patch. Gated so other arches keep their hash.
         libvorbis = if final.stdenv.hostPlatform.isx86_32
           then prev.libvorbis.overrideAttrs (o: {
-            postPatch = (o.postPatch or "") + ''
-              substituteInPlace configure --replace-fail ' -mno-ieee-fp' ""
-            '';
+            patches = (o.patches or [ ]) ++ [ ./libvorbis-i686-no-ieee-fp.patch ];
           })
           else prev.libvorbis;
         # libopus (pulled on every target by opusfile, below) needs the arm64
