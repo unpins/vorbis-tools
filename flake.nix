@@ -343,21 +343,7 @@
             # pulling http_transport.c which needs curl/curl.h we don't ship here).
             configureFlags = (o.configureFlags or [ ]) ++ [ "--disable-nls" "--with-curl=no" ];
             meta = (o.meta or { }) // { platforms = pkgs.lib.platforms.all; broken = false; };
-            # ogg123's pthread prebuffer (buffer.c) pulls <sys/wait.h> (absent on
-            # mingw) and masks SIGTSTP/SIGCONT (no such signals on Windows). The
-            # patch guards both under #ifndef _WIN32 — the buffer thread just runs
-            # unmasked, which is correct on Windows.
-            # ogg123 also uses Unix job-control (SIGTSTP/SIGCONT/SIGSTOP + kill,
-            # for terminal pause/resume) and random()/srandom(); none exist on
-            # Windows. The signals patch guards the job-control under #ifndef _WIN32
-            # and maps random→rand. Playback (WMM) and everything else is intact.
-            #
-            # Upstream never ran ogg123 on Windows, and the tools open binary
-            # streams in text mode there: ogg123 opened every file with fopen "r"
-            # (so it could play no Vorbis or FLAC file at all), and ogg123,
-            # vorbiscomment and vcut read `-` from stdin (and write `-` to
-            # stdout) untranslated. oggdec also took a pipe for a seekable file,
-            # because msvcrt's fseek succeeds on one, and hung on `type x | oggdec -`.
+            # Upstream never built ogg123 for Windows; each patch says why.
             patches = (o.patches or [ ]) ++ [
               ./mingw-ogg123-buffer.patch
               ./mingw-ogg123-signals.patch

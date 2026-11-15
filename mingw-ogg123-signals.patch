@@ -1,3 +1,8 @@
+ogg123 uses Unix job control (SIGTSTP/SIGCONT/SIGSTOP and kill, for
+pause and resume from the terminal) and random()/srandom() for shuffle;
+none of these exist on Windows and the build stopped on them. Guard the
+job control and map random to rand. Windows only.
+
 --- a/ogg123/ogg123.c
 +++ b/ogg123/ogg123.c
 @@ -46,6 +46,10 @@

@@ -1,3 +1,13 @@
+Upstream never ran these tools on Windows, where a stream opened without
+"b" or a `-` left in text mode translates every 0x0A byte: ogg123 opened
+files with fopen "r" and so could play no Vorbis or FLAC file at all, and
+ogg123, vorbiscomment and vcut read `-` from stdin (and wrote `-` to
+stdout) untranslated. Open them in binary mode.
+
+oggdec also took a pipe for a seekable file, because msvcrt's fseek
+succeeds on one, and hung on `type x | oggdec -`; check with fstat and
+read pipes as streams. Windows only.
+
 --- a/ogg123/file_transport.c
 +++ b/ogg123/file_transport.c
 @@ -24,6 +24,10 @@

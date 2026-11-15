@@ -1,3 +1,8 @@
+ogg123's prebuffer thread (buffer.c) includes <sys/wait.h> and masks
+SIGTSTP/SIGCONT, none of which mingw has, so the Windows build stopped
+there. Guard both: on Windows the thread runs unmasked, which is correct
+since there is no job control to keep away from it.
+
 --- a/ogg123/buffer.c
 +++ b/ogg123/buffer.c
 @@ -20,7 +20,9 @@

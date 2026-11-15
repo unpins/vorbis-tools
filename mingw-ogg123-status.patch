@@ -1,3 +1,7 @@
+ogg123 truncates its status line to the terminal width, read with
+ioctl(TIOCGWINSZ) from <sys/ioctl.h>; mingw has neither, so the build
+stopped there. Skip the truncation on Windows.
+
 --- a/ogg123/status.c
 +++ b/ogg123/status.c
 @@ -24,7 +24,9 @@

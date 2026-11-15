@@ -1,3 +1,7 @@
+ogg123 printed Speex playback times from a sample count it never
+initialized, overflowing a 20-byte buffer: the glibc build crashes on a
+short Speex file. Start the count at zero. All targets.
+
 --- a/ogg123/speex_format.c
 +++ b/ogg123/speex_format.c
 @@ -138,6 +138,7 @@
