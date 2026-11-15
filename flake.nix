@@ -294,11 +294,9 @@
       # its meta.platforms=unix guard needs lifting. The codec libs cross cleanly;
       # lift their unix guard too. No pulse/alsa (those are Linux device APIs).
       #
-      # curl is dropped on Windows: it's an OPTIONAL ogg123 dep (HTTP streaming),
-      # configure auto-disables it when libcurl is absent (PKG_CHECK_MODULES →
-      # HAVE_CURL=no), and its nixpkgs mingw cross is broken at the nghttp3 (HTTP/3)
-      # examples. Local-file playback — the point of the Windows build — needs no
-      # network stack, so the .exe stays self-contained without it.
+      # ogg123 streams http:// and https:// through curl. On Windows curl uses
+      # Schannel (Windows' own TLS and certificate store) instead of OpenSSL,
+      # the same curl git's Windows build uses.
       windowsBuild = pkgs:
         let
           cross = ulib.mingwStaticCross pkgs;
@@ -312,11 +310,22 @@
           winLibao = (metaAllow cross.libao).overrideAttrs (o: {
             patches = (o.patches or [ ]) ++ [ ./mingw-libao-binary-io.patch ];
           });
-          vorbisTools = ((cross.vorbis-tools.override { libao = winLibao; }).overrideAttrs sourceFixes).overrideAttrs (o: {
-            # --with-curl=no makes the AM_PATH_CURL fallback skip detection (it
-            # otherwise finds a stray curl-config on PATH and sets HAVE_CURL=yes,
-            # pulling http_transport.c which needs curl/curl.h we don't ship here).
-            configureFlags = (o.configureFlags or [ ]) ++ [ "--disable-nls" "--with-curl=no" ];
+          curlSchannel = ulib.mingwStaticBinary {
+            pkg = cross.curl.override {
+              opensslSupport = false;
+              scpSupport     = false;
+              http3Support   = false;
+              libssh2        = null;
+            };
+            filterConfigureFlag = f: f != "--without-ssl";
+            extraConfigureFlags = [ "--with-schannel" ];
+            extraCFlags = [ "-DCURL_STATICLIB" "-DNGHTTP2_STATICLIB" "-DPSL_STATIC" ];
+          };
+          vorbisTools = ((cross.vorbis-tools.override {
+            libao = winLibao;
+            curl = curlSchannel;
+          }).overrideAttrs sourceFixes).overrideAttrs (o: {
+            configureFlags = (o.configureFlags or [ ]) ++ [ "--disable-nls" ];
             meta = (o.meta or { }) // { platforms = pkgs.lib.platforms.all; broken = false; };
             # Upstream never built ogg123 for Windows; each patch says why.
             patches = (o.patches or [ ]) ++ [
@@ -325,11 +334,11 @@
               ./mingw-ogg123-status.patch
               ./mingw-binary-io.patch
               ./mingw-ogg123-compat.patch
+              ./mingw-ogg123-http.patch
             ];
             # ogg123's buffer.c is pthread-based; mingw provides POSIX threads via
             # winpthreads (windows.pthreads), which isn't a default buildInput.
-            buildInputs = builtins.map metaAllow
-              (builtins.filter (d: (d.pname or "") != "curl") (o.buildInputs or [ ]))
+            buildInputs = builtins.map metaAllow (o.buildInputs or [ ])
               ++ [ cross.windows.pthreads (opusfileFor cross) ];
             # FLAC's headers decorate the public API with __declspec(dllimport) on
             # _WIN32 unless FLAC__NO_DLL is defined; against the static libFLAC.a
@@ -339,7 +348,8 @@
               # -DFLAC__NO_DLL: static libFLAC (see above).
               # -DNAME_MAX=255: playlist.c uses the POSIX limits.h constant for the
               # max filename length; mingw doesn't define it (255 is the usual value).
-              NIX_CFLAGS_COMPILE = (o.env.NIX_CFLAGS_COMPILE or "") + " -DFLAC__NO_DLL -DNAME_MAX=255";
+              # -DCURL_STATICLIB: static libcurl, same reason.
+              NIX_CFLAGS_COMPILE = (o.env.NIX_CFLAGS_COMPILE or "") + " -DFLAC__NO_DLL -DNAME_MAX=255 -DCURL_STATICLIB";
             };
           });
         in

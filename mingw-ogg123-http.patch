@@ -1,0 +1,40 @@
+Two things kept http:// and https:// playback out of the Windows build:
+
+- ogg123's HTTP thread masks SIGINT/SIGTSTP/SIGCONT with sigset_t and
+  pthread_sigmask, which mingw lacks (and Windows has no job-control
+  signals to mask). Skip the mask on Windows, as
+  mingw-ogg123-buffer.patch does for the prebuffer thread.
+- curl.h includes <windows.h>, whose wingdi.h #defines ERROR, the name of
+  ogg123's own severity constant in format.h, so http_transport.c did not
+  compile. Undefine it after the curl headers.
+
+--- a/ogg123/http_transport.c
++++ b/ogg123/http_transport.c
+@@ -27,6 +27,11 @@
+ 
+ #include <curl/curl.h>
+ #include <curl/easy.h>
++#ifdef _WIN32
++/* curl.h pulls in <windows.h>, whose wingdi.h defines ERROR, the name of
++   ogg123's own severity constant (format.h). */
++#undef ERROR
++#endif
+ #include <pthread.h>
+ 
+ #include "ogg123.h"
+@@ -134,6 +139,7 @@
+ {
+   http_private_t *myarg = (http_private_t *) arg;
+   CURLcode ret;
++#ifndef _WIN32
+   sigset_t set;
+ 
+   /* Block signals to this thread */
+@@ -143,6 +149,7 @@
+   sigaddset (&set, SIGCONT);
+   if (pthread_sigmask (SIG_BLOCK, &set, NULL) != 0)
+     status_error(_("ERROR: Could not set signal mask."));
++#endif
+ 
+   ret = curl_easy_perform((CURL *) myarg->curl_handle);
+ 
