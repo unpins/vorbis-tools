@@ -284,7 +284,7 @@
               "--sysconfdir=/etc"
             ] ++ pkgs.lib.optional isDarwin "ac_cv_lib_network_socket=no";
             buildInputs = (o.buildInputs or [ ]) ++ [ (opusfileFor ps) ];
-            doCheck = false;
+            doCheck = pkgs.stdenv.buildPlatform.canExecute pkgs.stdenv.hostPlatform;
           } // roundTripCheck pkgs);
         in
         vorbisTools;                           # engine path: apps → bitcode → selfFold
