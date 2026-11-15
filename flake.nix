@@ -116,6 +116,9 @@
       opusfileFor = ps: ps.opusfile.overrideAttrs (o: {
         configureFlags = (o.configureFlags or [ ]) ++ [ "--disable-http" ];
         buildInputs = builtins.filter (d: (d.pname or "") != "openssl") (o.buildInputs or [ ]);
+        # nixpkgs' mingw overlay propagates it too.
+        propagatedBuildInputs = builtins.filter (d: (d.pname or "") != "openssl")
+          (o.propagatedBuildInputs or [ ]);
         meta = (o.meta or { }) // { platforms = ps.lib.platforms.all; broken = false; };
       });
 
