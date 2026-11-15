@@ -349,6 +349,7 @@
               ./mingw-ogg123-signals.patch
               ./mingw-ogg123-status.patch
               ./mingw-binary-io.patch
+              ./mingw-ogg123-compat.patch
             ];
             # ogg123's buffer.c is pthread-based; mingw provides POSIX threads via
             # winpthreads (windows.pthreads), which isn't a default buildInput.
@@ -365,29 +366,6 @@
               # max filename length; mingw doesn't define it (255 is the usual value).
               NIX_CFLAGS_COMPILE = (o.env.NIX_CFLAGS_COMPILE or "") + " -DFLAC__NO_DLL -DNAME_MAX=255";
             };
-            # share/utf8.c splits into a _WIN32 branch (direct Windows Unicode
-            # APIs) and a #else branch for "real operating systems". convert_*()
-            # charset state only exists in the #else branch, but all six tools
-            # call convert_free_charset() unconditionally → undefined on mingw.
-            # The win32 path has no charset state, so a no-op stub is correct.
-            postPatch = (o.postPatch or "") + ''
-              substituteInPlace share/utf8.c \
-                --replace-fail \
-                  "#else /* End win32. Rest is for real operating systems */" \
-                  "void convert_free_charset(void) { }
-              #else /* End win32. Rest is for real operating systems */"
-              # ogg123 remote.c uses the BSD setlinebuf(); mingw has only the
-              # standard setvbuf line-buffering it's shorthand for.
-              substituteInPlace ogg123/remote.c \
-                --replace-fail "setlinebuf(stdout);" "setvbuf(stdout, NULL, _IOLBF, 0);"
-              # ogg123's system-wide settings file is $sysconfdir/ogg123rc, a
-              # Unix location with no Windows counterpart (here it was a store
-              # path), so the Windows build reads only the user's own file.
-              substituteInPlace ogg123/cfgfile_options.c \
-                --replace-fail 'parse_config_file(opts, SYSCONFDIR "/ogg123rc");' '#ifndef _WIN32
-                parse_config_file(opts, SYSCONFDIR "/ogg123rc");
-              #endif'
-            '';
           });
         in
         vorbisTools;

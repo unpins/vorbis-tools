@@ -1,0 +1,46 @@
+Three things the Windows build of ogg123 and the tools stop on or get
+wrong, Windows only:
+
+- share/utf8.c has a _WIN32 branch (Windows' own Unicode APIs) and a
+  branch for everything else; convert_free_charset() exists only in the
+  second, but all six tools call it, so the link failed. The Windows
+  branch keeps no charset state, so a no-op is correct.
+- ogg123/remote.c uses the BSD setlinebuf(); mingw has only the standard
+  setvbuf() line buffering it is shorthand for.
+- ogg123 reads system-wide settings from $sysconfdir/ogg123rc, a Unix
+  location with no Windows counterpart (it was a store path here), so
+  the Windows build reads only the user's own file.
+
+--- a/share/utf8.c
++++ b/share/utf8.c
+@@ -219,6 +219,7 @@
+     return 0;
+ }
+ 
++void convert_free_charset(void) { }
+ #else /* End win32. Rest is for real operating systems */
+ 
+ 
+--- a/ogg123/remote.c
++++ b/ogg123/remote.c
+@@ -255,7 +255,7 @@
+   char fname[MAXBUF+1];
+ 
+   /* Need to output line by line! */
+-  setlinebuf(stdout);
++  setvbuf(stdout, NULL, _IOLBF, 0);
+ 
+   /* Send a greeting */
+   send_msg("R ogg123 from " PACKAGE " " VERSION);
+--- a/ogg123/cfgfile_options.c
++++ b/ogg123/cfgfile_options.c
+@@ -448,7 +448,9 @@
+   char filename[FILENAME_MAX];
+   char *homedir = getenv("HOME");
+ 
++  #ifndef _WIN32
+   parse_config_file(opts, SYSCONFDIR "/ogg123rc");
++#endif
+   if (homedir && strlen(homedir) < FILENAME_MAX - 10) {
+     /* Try ~/.ogg123 */
+     strncpy(filename, homedir, FILENAME_MAX);
