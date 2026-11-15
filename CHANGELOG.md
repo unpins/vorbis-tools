@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- On Windows, `ogg123` plays `http://` and `https://` streams, as on Linux
+  and macOS. HTTPS uses Windows' own certificate store.
+
+- On Linux, the tools speak the system's language when vorbis-tools'
+  translations are installed (`/usr/share/locale`), as the distributions'
+  builds do.
+
 ## [1.4.3-2] - 2026-09-26
 
 ### Fixed
