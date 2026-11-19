@@ -17,8 +17,9 @@
   # bare invocation lists the six.
   #
   # The hard part is live audio in a fully-static binary. libao ships its audio
-  # backends as dlopen plugins, dead under static musl/mingw — so ./audio.nix
-  # compiles them INTO libao.a as built-in static drivers:
+  # backends as dlopen plugins, dead under static musl/mingw — so nix-lib's
+  # audio.nix (`unpinAudio`) compiles them INTO libao.a as built-in static
+  # drivers:
   #   Linux   → pulse (socket→pipewire/pulse daemon) + alsa + oss
   #   Darwin  → macosx (CoreAudio frameworks)
   #   Windows → libao's already-built-in WMM driver (mingw has no dlopen, so the
@@ -71,7 +72,7 @@
       # libpulseaudio, two dbus and two libx11 (one pair fixed, one not). Both
       # arguments below are the engine scope now, so there is one of each.
       pulseCommonArchive = ps:
-        let lp = (import ./audio.nix { lib = ps.lib // ulib; } ps).libpulse;
+        let lp = (ulib.unpinAudio ps).libpulse;
         in "${lp}/lib/pulseaudio/libpulsecommon-${lp.version}.a";
 
       # Bugs in vorbis-tools 1.4.3 itself, fixed for every target (the glibc
@@ -275,7 +276,7 @@
         let
           ps = withCodecFixes pkgs.pkgsStatic;
           isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
-          audioLibao = import ./audio.nix { lib = pkgs.lib // ulib; } ps;
+          audioLibao = ulib.unpinAudio ps;
           vorbisTools = ((ps.vorbis-tools.override {
             libao = audioLibao;
             speex = ulib.nativeFixes.speex ps;

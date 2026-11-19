@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- On Linux, `ogg123` through ALSA's `pipewire` device
+  (`-d alsa -o dev:pipewire`) failed with `Connection refused`; it now reaches
+  PipeWire like `default` does.
+
 ### Added
 
 - On Windows, `ogg123` plays `http://` and `https://` streams, as on Linux
