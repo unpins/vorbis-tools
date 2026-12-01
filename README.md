@@ -73,7 +73,7 @@ The [Releases](https://github.com/unpins/vorbis-tools/releases) page has standal
   PulseAudio or PipeWire directly and carries ALSA's configuration, so it also
   plays on systems without ALSA's files; `/etc/asound.conf` and `~/.asoundrc`
   still apply.
-- **Windows** (mingw): `ogg123` never supported Windows upstream and is ported
+- **Windows:** `ogg123` never supported Windows upstream and is ported
   here. It plays local files, standard input and `http://`/`https://` streams;
   HTTPS goes through Windows' own TLS and certificate store (Schannel).
 - **Messages are translated on Linux** when the system has vorbis-tools'
