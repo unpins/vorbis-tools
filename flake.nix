@@ -285,7 +285,7 @@
               # ogg123 reads system-wide settings from $sysconfdir/ogg123rc, which
               # would otherwise be a store path no user machine has.
               "--sysconfdir=/etc"
-            ] ++ (if isDarwin then [ "--disable-nls" "ac_cv_lib_network_socket=no" ] else [
+            ] ++ (if isDarwin then [ "ac_cv_lib_network_socket=no" ] else [
               # musl's gettext is in libc, but configure only accepts GNU's
               # there and otherwise builds the bundled intl/, which fails.
               "gt_cv_func_gnugettext1_libc=yes"
