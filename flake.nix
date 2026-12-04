@@ -113,6 +113,45 @@
         meta = (o.meta or { }) // { platforms = ps.lib.platforms.all; broken = false; };
       });
 
+      # vorbis-tools is GPL-2.0-only, which cannot take OpenSSL 3 (Apache-2.0),
+      # so ogg123's curl is on GnuTLS, as git's is (same recipe, see there):
+      # the catalog's CA policy via `--enable-ca-native`, no compiled CA path.
+      # No HTTP/3 and no libssh2 (both pull OpenSSL; ogg123 streams http(s)).
+      curlGnutls = sp: (sp.curl.override {
+        opensslSupport = false;
+        http3Support = false;
+        scpSupport = false;
+      }).overrideAttrs (o: {
+        configureFlags = builtins.filter (f:
+          !(builtins.elem f [ "--without-ssl" "--without-gnutls" ])
+          && !(sp.lib.hasPrefix "--with-ca-" f)
+          && !(sp.lib.hasPrefix "--without-ca-" f))
+          (o.configureFlags or [ ]) ++ [
+            # bare: a path skips pkg-config, and with it the static
+            # Libs.private (nettle, gmp, tasn1, ...) the link test needs
+            "--with-gnutls"
+            "--without-ca-bundle"
+            "--without-ca-path"
+            "--without-ca-fallback"
+            "--enable-ca-native"
+            # the link test finds gnulib's memset_explicit inside the static
+            # libgnutls.a; musl declares none, so the compile then fails
+            "ac_cv_func_memset_explicit=no"
+          ];
+        buildInputs = (o.buildInputs or [ ]) ++ [ sp.gnutls ];
+        propagatedBuildInputs = (o.propagatedBuildInputs or [ ]) ++ [ sp.gnutls ];
+        postConfigure = (o.postConfigure or "") + ''
+          h=lib/curl_config.h
+          grep -q '^#define CURL_CA_NATIVE 1' $h \
+            || { echo "vorbis-tools: libcurl lacks the native CA store" >&2; exit 1; }
+          for m in CURL_CA_PATH CURL_CA_BUNDLE CURL_CA_FALLBACK USE_APPLE_SECTRUST USE_OPENSSL; do
+            if grep -q "^#define $m\b" $h; then
+              echo "vorbis-tools: libcurl defines $m" >&2; exit 1
+            fi
+          done
+        '';
+      });
+
       # A `--version` smoke passes a binary that cannot play or encode, so the
       # native build exercises every tool: Vorbis encode/decode through files
       # and pipes, ogg123 against oggdec, ReplayGain, lossless FLAC and Ogg FLAC
@@ -281,6 +320,7 @@
           vorbisTools = ((ps.vorbis-tools.override {
             libao = audioLibao;
             speex = ulib.nativeFixes.speex ps;
+            curl = curlGnutls ps;
           }).overrideAttrs sourceFixes).overrideAttrs (o: {
             configureFlags = (o.configureFlags or [ ]) ++ [
               # ogg123 reads system-wide settings from $sysconfdir/ogg123rc, which
