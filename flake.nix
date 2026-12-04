@@ -203,6 +203,7 @@
     ulib.mkStandaloneFlake {
       inherit self;
       name = "vorbis-tools";
+      license = "GPL-2.0-only";
       smoke = [ "--unpin-program=ogg123" "--version" ];
       smokePattern = "ogg123.*vorbis-tools";
 
